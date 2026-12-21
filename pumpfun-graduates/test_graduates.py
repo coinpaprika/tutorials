@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime, timezone
 
-from graduates import SOL, age, clean, graduate, usd
+from graduates import SOL, age, clean, graduate, one_sided, usd
 
 
 class Graduates(unittest.TestCase):
@@ -10,6 +10,11 @@ class Graduates(unittest.TestCase):
         self.assertEqual(graduate({"tokens": [{"id": SOL}, pump]}), pump)
         self.assertIsNone(graduate({"tokens": [{"id": SOL}, other]}))
         self.assertIsNone(graduate({"tokens": [pump, other]}))
+
+    def test_one_sided_needs_volume_and_missing_sells(self):
+        self.assertTrue(one_sided(6916, 4))
+        self.assertFalse(one_sided(3048, 2013))
+        self.assertFalse(one_sided(6, 0))
 
     def test_formatting(self):
         now = datetime(2026, 12, 21, 22, 30, tzinfo=timezone.utc)

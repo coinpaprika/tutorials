@@ -72,6 +72,11 @@ def clean(text, width):
     return "".join(c for c in text or "?" if c.isprintable())[:width]
 
 
+def one_sided(buys, sells):
+    """Many buys and almost no sells: bots, or a token holders cannot sell."""
+    return buys >= 50 and sells < buys * 0.1
+
+
 def rows(args, seen):
     for pool in recent_pools(args.hours, args.min_liquidity, args.limit):
         if pool["id"] in seen or not graduate(pool):
@@ -86,12 +91,12 @@ def rows(args, seen):
             "liquidity": usd(pool["liquidity_usd"] or 0),
             "volume 24h": usd(pool["volume_usd_24h"] or 0),
             "change 1h": f"{pool.get('price_change_percentage_1h') or 0:+.1f}%",
-            "buys/sells 1h": f"{hour['buys']}/{hour['sells']}",
+            "buys/sells 1h": f"{hour['buys']}/{hour['sells']}" + (" !" if one_sided(hour["buys"], hour["sells"]) else ""),
             "token": token["id"],
         }
 
 
-WIDTHS = {"age": 7, "symbol": 13, "liquidity": 10, "volume 24h": 11, "change 1h": 10, "buys/sells 1h": 14, "token": 0}
+WIDTHS = {"age": 7, "symbol": 13, "liquidity": 10, "volume 24h": 11, "change 1h": 10, "buys/sells 1h": 15, "token": 0}
 
 
 def main():

@@ -4,7 +4,7 @@ Lists tokens that finished the Pump.fun bonding curve, moved to PumpSwap and sti
 
 ![Terminal recording: the script lists recent PumpSwap pools with age, symbol, liquidity, 24h volume, 1h change and buy and sell counts](demo.gif)
 
-Sort new PumpSwap pools by volume and the top of the list is often pools that traded millions and now hold almost nothing. The script asks for a minimum liquidity instead, so what you see can still be traded.
+Sort new PumpSwap pools by volume and the top of the list is often pools that traded millions and now hold almost nothing. The script asks for a minimum liquidity instead, and puts a `!` next to pools with many buys and almost no sells in the last hour.
 
 ## Run it
 
@@ -29,4 +29,4 @@ python graduates.py --watch 300                       # check every 5 minutes, p
 
 Without a Dev plan or higher, search leaves out pools created in the last hour, so the newest row is at least an hour old. Limits are on the [rate limits page](https://docs.dexpaprika.com/knowledge-base/rate-limits) and plans on [pricing](https://dexpaprika.com/api/pricing).
 
-Liquidity is not a safety check. A pool with a lot of it and a handful of trades can be one wallet, and it can leave at any time. For research only, nothing here is financial advice.
+Neither the liquidity nor a missing `!` makes a token safe. Liquidity can leave at any time, and the `!` only says that there was less than one sell for every ten buys: bots buying in a loop, or a token that holders cannot sell. For research only, nothing here is financial advice.
