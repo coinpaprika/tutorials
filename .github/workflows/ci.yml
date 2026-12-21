@@ -39,3 +39,15 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Syntax check
         run: python -m py_compile agent.py
+
+  pumpfun-graduates:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pumpfun-graduates
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest
