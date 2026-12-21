@@ -35,7 +35,7 @@ Below is a list of available tutorials in this repository:
 | [**getting-started/**](getting-started/) | Learn how to retrieve the price of any token using DexPaprika API. |
 | [**crypto-alert-bot/**](crypto-alert-bot/) | Learn how build an Alert System with Telegram & DexPaprika! |
 | [**technical-indicators-agent/**](technical-indicators-agent/) | Feed an AI trading agent with RSI, MACD and Bollinger Bands computed by the API. |
-| More Coming Soon... | Stay tuned for additional guides! |
+| [**pumpfun-graduates/**](pumpfun-graduates/) | List Pump.fun tokens that moved to PumpSwap and still have liquidity. One Python file. |
 
 ## Resources
 **Watch the Video Tutorials:** [Our Channel](https://www.youtube.com/@coinpaprika_com)  
