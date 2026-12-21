@@ -4,7 +4,7 @@ Lists tokens that finished the Pump.fun bonding curve, moved to PumpSwap and sti
 
 ![Terminal recording: the script lists recent PumpSwap pools with age, symbol, liquidity, 24h volume, 1h change and buy and sell counts](demo.gif)
 
-Anyone can open a PumpSwap pool. We checked the 3,212 opened in the 24 hours up to 21:00 UTC on 21 December 2026: Pump.fun had opened 684 of them, about one in five. The others carried 96% of the volume, and at 23:07 UTC nearly all of them held less than 0.001 SOL.
+Anyone can open a PumpSwap pool. We checked the 3,212 that DexPaprika lists for the 24 hours up to 21:00 UTC on 21 December 2026: Pump.fun had opened 684 of them, about one in five. The others carried 96% of the volume, and at 23:07 UTC nearly all of them held less than 0.001 SOL.
 
 So sorting new pools by volume mostly shows pools that are already empty. The script asks for a minimum liquidity instead, and puts a `!` next to pools with many buys and almost no sells in the last hour.
 
