@@ -1,15 +1,21 @@
 import unittest
+from base64 import b64decode
 from datetime import datetime, timezone
 
-from graduates import SOL, age, clean, graduate, one_sided, usd
+from graduates import age, clean, one_sided, opened_by_pumpfun, usd
+
+GRADUATED = "8ZptBBGxbbz/AADVY89oMtUELP0O9q6tKUkLuiWOloI1Z0lWFWsYE6byrYXBqJYoHTRb16aW/GgnhShfBJ2KMXJJ9888dVNumnLv"
+OPENED_BY_A_WALLET = "8ZptBBGxbbz/fPqoBOKPkGAnKZS/SkAkAKJWMggLu3RNoBljls/1RKQK+QabiFf+q4GE+2h/Y0YYwDXaxDncGus7VZig8AAAAAAB"
 
 
 class Graduates(unittest.TestCase):
-    def test_only_a_pump_mint_paired_with_sol_counts(self):
-        pump, other = {"id": "14Hmzpump"}, {"id": "DezXAZ8z7Pnrn"}
-        self.assertEqual(graduate({"tokens": [{"id": SOL}, pump]}), pump)
-        self.assertIsNone(graduate({"tokens": [{"id": SOL}, other]}))
-        self.assertIsNone(graduate({"tokens": [pump, other]}))
+    def test_only_pools_opened_by_pumpfun_count(self):
+        # Two real pool accounts read from Solana on 21 Dec 2026, first 75 bytes.
+        self.assertTrue(opened_by_pumpfun(b64decode(GRADUATED)))
+        self.assertFalse(opened_by_pumpfun(b64decode(OPENED_BY_A_WALLET)))
+        renumbered = bytearray(b64decode(GRADUATED))
+        renumbered[9] = 1
+        self.assertFalse(opened_by_pumpfun(bytes(renumbered)))
 
     def test_one_sided_needs_volume_and_missing_sells(self):
         self.assertTrue(one_sided(6916, 4))

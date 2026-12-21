@@ -3,14 +3,16 @@ import argparse
 import json
 import os
 import time
+from base64 import b64decode
 from datetime import datetime, timezone
+from hashlib import sha256
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 API = "https://api.dexpaprika.com"
 KEY = os.environ.get("DEXPAPRIKA_API_KEY")  # a free key from console.dexpaprika.com
-SOL = "So11111111111111111111111111111111111111112"
+RPC = os.environ.get("SOLANA_RPC_URL", "https://api.mainnet-beta.solana.com")
 
 
 def get(path, **params):
@@ -42,16 +44,43 @@ def recent_pools(hours, min_liquidity, limit):
     )["results"]
 
 
-def graduate(pool):
-    """The non-SOL token of a pool, if its mint looks like a Pump.fun one.
+def base58_decode(text):
+    alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+    number = 0
+    for char in text:
+        number = number * 58 + alphabet.index(char)
+    return number.to_bytes(32, "big")
 
-    Anyone can open a PumpSwap pool, so the DEX alone does not prove a
-    graduation. Pump.fun mints normally end in "pump"; that is the test here.
+
+PUMPFUN = base58_decode("6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P")
+
+
+def opened_by_pumpfun(account):
+    """True when Pump.fun itself opened this PumpSwap pool, which is what a graduation is.
+
+    Anyone can open a PumpSwap pool for any token, so the DEX and the mint prove
+    nothing. The pool account stores its number, its creator and its token. For
+    a graduation the number is 0 and the creator is an address that only the
+    Pump.fun program can sign for: a hash of "pool-authority", the token and one
+    extra byte (Solana calls it a program derived address).
     """
-    others = [t for t in pool["tokens"] if t["id"] != SOL]
-    if len(others) == 1 and len(pool["tokens"]) == 2 and others[0]["id"].endswith("pump"):
-        return others[0]
-    return None
+    number = int.from_bytes(account[9:11], "little")
+    creator, mint = account[11:43], account[43:75]
+    return number == 0 and any(
+        sha256(b"pool-authority" + mint + bytes([bump]) + PUMPFUN + b"ProgramDerivedAddress").digest() == creator
+        for bump in range(256)
+    )
+
+
+def pool_accounts(ids):
+    """The raw pool accounts from a Solana RPC node. One request for up to 100 pools."""
+    body = {"jsonrpc": "2.0", "id": 1, "method": "getMultipleAccounts", "params": [ids, {"encoding": "base64"}]}
+    request = Request(RPC, json.dumps(body).encode(), {"Content-Type": "application/json"})
+    with urlopen(request, timeout=30) as response:
+        reply = json.load(response)
+    if "result" not in reply:
+        raise SystemExit(f"Solana RPC error: {reply.get('error')}")
+    return {i: b64decode(a["data"][0]) for i, a in zip(ids, reply["result"]["value"]) if a}
 
 
 def age(created_at, now=None):
@@ -78,12 +107,17 @@ def one_sided(buys, sells):
 
 
 def rows(args, seen):
-    for pool in recent_pools(args.hours, args.min_liquidity, args.limit):
-        if pool["id"] in seen or not graduate(pool):
-            continue
+    pools = [p for p in recent_pools(args.hours, args.min_liquidity, args.limit) if p["id"] not in seen]
+    accounts = pool_accounts([p["id"] for p in pools]) if pools else {}
+    for pool in pools:
+        if pool["id"] not in accounts:
+            continue  # the RPC node does not have it yet, the next check will
         seen.add(pool["id"])
+        if not opened_by_pumpfun(accounts[pool["id"]]):
+            continue
         detail = get(f"/networks/solana/pools/{pool['id']}")  # names and buy/sell counts
-        token = graduate(detail)
+        mint = accounts[pool["id"]][43:75]
+        token = next(t for t in detail["tokens"] if base58_decode(t["id"]) == mint)
         hour = detail["1h"]
         yield {
             "age": age(pool["created_at"]),
@@ -103,7 +137,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--hours", type=int, default=24, help="how far back to look (default 24)")
     parser.add_argument("--min-liquidity", type=int, default=20000, help="USD left in the pool (default 20000)")
-    parser.add_argument("--limit", type=int, default=20, help="pools to read per check (default 20)")
+    parser.add_argument("--limit", type=int, default=20, help="pools to read per check, up to 100 (default 20)")
     parser.add_argument("--watch", type=int, metavar="SECONDS", help="keep checking and print only new ones")
     args = parser.parse_args()
 
